@@ -47,9 +47,14 @@ The script currently calculates and displays the following metrics:
         ```
 
 4.  **Execution**:
-    *   Run the script from your terminal:
+    *   Run the script from your terminal.
+    *   To analyze all scans (default behavior):
         ```bash
         python nessus_client.py
+        ```
+    *   To analyze specific scans, use the `--scan_name` argument with a comma-separated list of scan names:
+        ```bash
+        python nessus_client.py --scan_name "Scan Name 1,Scan Name 2"
         ```
 
 ## Known Issues and Limitations

@@ -26,7 +26,7 @@ Your primary role is to assist in maintaining and extending the functionality of
 
 The `nessus_client.py` script performs the following actions:
 1.  Reads Nessus API credentials from the `API_KEY_SCANNER` file.
-2.  Fetches all available scans from the Nessus server.
+2.  Fetches scans from the Nessus server. If specific scan names are provided as a command-line argument, only those scans are processed; otherwise, all available scans are fetched and processed.
 3.  For each scan, it iterates through the list of hosts.
 4.  For each host, it fetches the detailed vulnerability information.
 5.  It then processes the vulnerabilities to identify:

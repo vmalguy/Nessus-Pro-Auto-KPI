@@ -1,3 +1,4 @@
+import argparse
 import requests
 import json
 from datetime import datetime, date
@@ -77,6 +78,10 @@ def is_older_than_x_months(date_str, months, plugin_id):
         return False
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Automate collection and processing of KPIs from Tenable Nessus scans.")
+    parser.add_argument('--scan_name', type=lambda s: [item.strip() for item in s.split(',')], help='Comma-separated list of specific scan names to analyze. If not provided, all scans will be analyzed.')
+    args = parser.parse_args()
+
     creds = get_nessus_credentials()
     if creds:
         print("Successfully read credentials.")
@@ -89,8 +94,20 @@ if __name__ == "__main__":
         total_hosts = 0
 
         scans = make_api_request(creds, "/scans")
+        scans_to_process = []
+
         if scans and 'scans' in scans:
-            for scan in scans['scans']:
+            if args.scan_name:
+                for scan in scans['scans']:
+                    if scan.get('name') in args.scan_name:
+                        scans_to_process.append(scan)
+                if not scans_to_process:
+                    print(f"Error: No scans found matching the provided names: {', '.join(args.scan_name)}")
+                    exit()
+            else:
+                scans_to_process = scans['scans']
+
+            for scan in scans_to_process:
                 scan_id = scan['id']
                 print(f"Fetching details for scan {scan_id}...")
                 scan_details = make_api_request(creds, f"/scans/{scan_id}")
