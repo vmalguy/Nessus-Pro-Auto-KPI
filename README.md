@@ -23,11 +23,18 @@ The script currently calculates and displays the following metrics:
 
 1.  **Configuration**:
     *   Create a file named `API_KEY_SCANNER` in the same directory as the script.
-    *   This file should contain your Nessus API credentials and base URL in the following format:
-        ```
-        Access_KEY=<your_access_key>
-        Secret_KEY=<your_secret_key>
-        BASE_URL="<your_nessus_url>"
+    *   This file can contain credentials for multiple Nessus scanners. Each scanner's configuration must be under a unique name in brackets (e.g., `[my_scanner]`).
+    *   The format is as follows:
+        ```ini
+        [scanner1_name]
+        Access_KEY=<your_access_key_1>
+        Secret_KEY=<your_secret_key_1>
+        BASE_URL="<your_nessus_url_1>"
+
+        [scanner2_name]
+        Access_KEY=<your_access_key_2>
+        Secret_KEY=<your_secret_key_2>
+        BASE_URL="<your_nessus_url_2>"
         ```
 
 2.  **Setup Virtual Environment**:
@@ -47,14 +54,14 @@ The script currently calculates and displays the following metrics:
         ```
 
 4.  **Execution**:
-    *   Run the script from your terminal.
-    *   To analyze all scans (default behavior):
+    *   Run the script from your terminal, specifying which scanner configuration to use with the `--scanner` argument.
+    *   To analyze all scans on a specific scanner:
         ```bash
-        python nessus_client.py
+        python nessus_client.py --scanner scanner1_name
         ```
-    *   To analyze specific scans, use the `--scan_name` argument with a comma-separated list of scan names:
+    *   To analyze specific scans on a specific scanner, use the `--scan_name` argument:
         ```bash
-        python nessus_client.py --scan_name "Scan Name 1,Scan Name 2"
+        python nessus_client.py --scanner scanner1_name --scan_name "Scan Name 1,Scan Name 2"
         ```
 
 ## Known Issues and Limitations

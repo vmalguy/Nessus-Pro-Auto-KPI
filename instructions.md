@@ -14,7 +14,7 @@ Your primary role is to assist in maintaining and extending the functionality of
 *   **Use Virtual Environments:** Always assume you are working within a Python virtual environment. Any shell commands for installing packages should use `pip`.
 *   **Modular Code:** Write modular and well-documented functions.
 *   **Error Handling:** Implement robust error handling, especially for API interactions.
-*   **API Key Management:** The Nessus API key and base URL are stored in the file `API_KEY_SCANNER`. Your code must read the credentials from this file. Do not hardcode them.
+*   **API Key Management:** The Nessus API keys and base URLs are stored in the file `API_KEY_SCANNER`. This file can contain multiple scanner configurations, each under a `[scanner_name]` block. Your code must read the credentials for the specified scanner from this file. Do not hardcode them.
 
 ### What you **MUST NOT** do:
 
@@ -25,7 +25,7 @@ Your primary role is to assist in maintaining and extending the functionality of
 ## Final Script Features
 
 The `nessus_client.py` script performs the following actions:
-1.  Reads Nessus API credentials from the `API_KEY_SCANNER` file.
+1.  Reads Nessus API credentials for a specific scanner from the `API_KEY_SCANNER` file, determined by the `--scanner` command-line argument.
 2.  Fetches scans from the Nessus server. If specific scan names are provided as a command-line argument, only those scans are processed; otherwise, all available scans are fetched and processed.
 3.  For each scan, it iterates through the list of hosts.
 4.  For each host, it fetches the detailed vulnerability information.
@@ -45,26 +45,44 @@ The `nessus_client.py` script performs the following actions:
 ### Reading Credentials:
 
 ```python
-def get_nessus_credentials(key_file="API_KEY_SCANNER"):
+def get_nessus_credentials(scanner_name, key_file="API_KEY_SCANNER"):
     """
-    Reads the Nessus API key and base URL from the specified file.
+    Reads Nessus API keys and base URLs from the specified file.
+    The file can contain multiple scanner configurations, each under a [scanner_name] block.
+    Returns the credentials for the specified scanner.
     """
-    credentials = {}
+    all_credentials = {}
+    current_scanner = None
     try:
         with open(key_file, 'r') as f:
             for line in f:
-                if "=" in line:
-                    key, value = line.strip().split('=', 1)
+                line = line.strip()
+                if line.startswith('[') and line.endswith(']'):
+                    current_scanner = line[1:-1]
+                    all_credentials[current_scanner] = {}
+                elif "=" in line and current_scanner:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip()
                     if key == "Access_KEY":
-                        credentials["access_key"] = value
+                        all_credentials[current_scanner]["access_key"] = value
                     elif key == "Secret_KEY":
-                        credentials["secret_key"] = value
+                        all_credentials[current_scanner]["secret_key"] = value
                     elif key == "BASE_URL":
-                        credentials["base_url"] = value.strip('"')
+                        all_credentials[current_scanner]["base_url"] = value.strip('"')
     except FileNotFoundError:
         print(f"Error: API key file not found at {key_file}")
         return None
-    return credentials
+
+    if scanner_name in all_credentials:
+        return all_credentials[scanner_name]
+    else:
+        print(f"Error: Scanner '{scanner_name}' not found in {key_file}.")
+        if all_credentials:
+            print(f"Available scanners are: {', '.join(all_credentials.keys())}")
+        else:
+            print("No scanner configurations were found in the file.")
+        return None
 ```
 
 ### Making an API Request:

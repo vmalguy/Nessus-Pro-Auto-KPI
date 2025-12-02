@@ -5,26 +5,44 @@ from datetime import datetime, date
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-def get_nessus_credentials(key_file="API_KEY_SCANNER"):
+def get_nessus_credentials(scanner_name, key_file="API_KEY_SCANNER"):
     """
-    Reads the Nessus API key and base URL from the specified file.
+    Reads Nessus API keys and base URLs from the specified file.
+    The file can contain multiple scanner configurations, each under a [scanner_name] block.
+    Returns the credentials for the specified scanner.
     """
-    credentials = {}
+    all_credentials = {}
+    current_scanner = None
     try:
         with open(key_file, 'r') as f:
             for line in f:
-                if "=" in line:
-                    key, value = line.strip().split('=', 1)
+                line = line.strip()
+                if line.startswith('[') and line.endswith(']'):
+                    current_scanner = line[1:-1]
+                    all_credentials[current_scanner] = {}
+                elif "=" in line and current_scanner:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip()
                     if key == "Access_KEY":
-                        credentials["access_key"] = value
+                        all_credentials[current_scanner]["access_key"] = value
                     elif key == "Secret_KEY":
-                        credentials["secret_key"] = value
+                        all_credentials[current_scanner]["secret_key"] = value
                     elif key == "BASE_URL":
-                        credentials["base_url"] = value.strip('"')
+                        all_credentials[current_scanner]["base_url"] = value.strip('"')
     except FileNotFoundError:
         print(f"Error: API key file not found at {key_file}")
         return None
-    return credentials
+
+    if scanner_name in all_credentials:
+        return all_credentials[scanner_name]
+    else:
+        print(f"Error: Scanner '{scanner_name}' not found in {key_file}.")
+        if all_credentials:
+            print(f"Available scanners are: {', '.join(all_credentials.keys())}")
+        else:
+            print("No scanner configurations were found in the file.")
+        return None
 
 def make_api_request(credentials, endpoint):
     """
@@ -79,10 +97,11 @@ def is_older_than_x_months(date_str, months, plugin_id):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Automate collection and processing of KPIs from Tenable Nessus scans.")
+    parser.add_argument('--scanner', required=True, help='The name of the Nessus scanner configuration to use from the key file.')
     parser.add_argument('--scan_name', type=lambda s: [item.strip() for item in s.split(',')], help='Comma-separated list of specific scan names to analyze. If not provided, all scans will be analyzed.')
     args = parser.parse_args()
 
-    creds = get_nessus_credentials()
+    creds = get_nessus_credentials(args.scanner)
     if creds:
         print("Successfully read credentials.")
         
